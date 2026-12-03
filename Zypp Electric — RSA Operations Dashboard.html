@@ -1,0 +1,2550 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zypp Electric — RSA Operations Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   DESIGN TOKENS — Zypp Electric Brand System
+   ═══════════════════════════════════════════════ */
+:root {
+  /* Core palette */
+  --z-green-900: #052e16;
+  --z-green-800: #064e28;
+  --z-green-700: #0a6830;
+  --z-green-600: #16803c;
+  --z-green-500: #22a655;        /* Primary brand */
+  --z-green-400: #34d369;
+  --z-green-300: #6ee7a0;
+  --z-green-200: #bbf7d1;
+  --z-green-100: #dcfce7;
+  --z-green-50:  #f0fdf4;
+
+  --z-white: #ffffff;
+  --z-gray-50:  #f8fafc;
+  --z-gray-100: #f1f5f9;
+  --z-gray-150: #e8edf4;
+  --z-gray-200: #e2e8f0;
+  --z-gray-300: #cbd5e1;
+  --z-gray-400: #94a3b8;
+  --z-gray-500: #64748b;
+  --z-gray-600: #475569;
+  --z-gray-700: #334155;
+  --z-gray-800: #1e293b;
+  --z-gray-900: #0f172a;
+
+  /* Surface hierarchy — WHITE mode */
+  --bg-canvas:   #f0f4f1;
+  --bg-sidebar:  #ffffff;
+  --bg-card:     #ffffff;
+  --bg-card-hover: #f8fdf9;
+  --bg-inset:    #f4f8f5;
+  --bg-phone:    #ffffff;
+  --bg-topbar:   #ffffff;
+
+  /* Borders */
+  --border-soft:  rgba(34, 166, 85, 0.12);
+  --border-mid:   rgba(34, 166, 85, 0.22);
+  --border-strong: rgba(34, 166, 85, 0.5);
+
+  /* Text */
+  --txt-primary:  #0f172a;
+  --txt-secondary: #475569;
+  --txt-muted:    #94a3b8;
+  --txt-inverse:  #ffffff;
+
+  /* Status */
+  --status-active: #22a655;
+  --status-warn:   #d97706;
+  --status-danger: #dc2626;
+  --status-info:   #2563eb;
+  --status-done:   #059669;
+
+  /* Accents */
+  --accent-bolt:   #22a655;
+  --accent-glow:   rgba(34, 166, 85, 0.15);
+  --accent-line:   #22a655;
+
+  /* Shadows */
+  --shadow-sm:  0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-md:  0 4px 12px rgba(15,23,42,0.08), 0 2px 4px rgba(15,23,42,0.04);
+  --shadow-lg:  0 8px 24px rgba(15,23,42,0.1), 0 4px 8px rgba(15,23,42,0.06);
+  --shadow-green: 0 4px 16px rgba(34,166,85,0.2);
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 18px;
+  --r-2xl: 24px;
+
+  /* Sidebar */
+  --sidebar-w: 268px;
+  --phone-col-w: 348px;
+
+  /* Type scale */
+  --text-xs:   11px;
+  --text-sm:   12px;
+  --text-base: 13px;
+  --text-md:   14px;
+  --text-lg:   16px;
+  --text-xl:   20px;
+  --text-2xl:  26px;
+  --text-3xl:  34px;
+}
+
+/* ═══════════════════════════════════════════════
+   RESET & BASE
+   ═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--text-base);
+  background: var(--bg-canvas);
+  color: var(--txt-primary);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select, textarea { font-family: inherit; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--z-green-200); border-radius: 4px; }
+
+/* ═══════════════════════════════════════════════
+   APP SHELL
+   ═══════════════════════════════════════════════ */
+.app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ═══════════════════════════════════════════════
+   SIDEBAR
+   ═══════════════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w);
+  min-width: var(--sidebar-w);
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  z-index: 10;
+}
+
+/* Logo zone */
+.s-brand {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  background: var(--z-white);
+}
+.s-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+.s-logo-mark {
+  width: 38px;
+  height: 38px;
+  background: linear-gradient(135deg, var(--z-green-600), var(--z-green-400));
+  border-radius: var(--r-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: var(--shadow-green);
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+.s-logo-mark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, transparent 60%);
+}
+.s-logo-bolt {
+  font-size: 20px;
+  position: relative;
+  z-index: 1;
+}
+.s-brand-text {}
+.s-brand-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--txt-primary);
+  letter-spacing: -0.3px;
+  line-height: 1;
+}
+.s-brand-name span { color: var(--z-green-500); }
+.s-brand-sub {
+  font-size: var(--text-xs);
+  color: var(--txt-muted);
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* Live indicator */
+.s-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--z-green-50);
+  border: 1px solid var(--z-green-200);
+  border-radius: 20px;
+  padding: 4px 10px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--z-green-700);
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--z-green-500);
+  animation: livePulse 2s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(0.85); }
+}
+
+/* Nav tabs */
+.s-nav {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.s-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: all 0.14s;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--txt-secondary);
+  user-select: none;
+}
+.s-nav-item:hover { background: var(--z-green-50); color: var(--z-green-700); }
+.s-nav-item.active {
+  background: var(--z-green-50);
+  color: var(--z-green-700);
+  font-weight: 700;
+  border-left: 3px solid var(--z-green-500);
+  padding-left: 7px;
+}
+.s-nav-icon {
+  width: 18px;
+  text-align: center;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.s-nav-label { flex: 1; }
+.s-nav-badge {
+  font-size: 10px;
+  font-weight: 700;
+  background: var(--z-green-100);
+  color: var(--z-green-700);
+  padding: 1px 6px;
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.s-nav-badge.red {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Sidebar scroll body */
+.s-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+/* Op panels */
+.op-panel { display: none; }
+.op-panel.show { display: block; }
+
+/* Section label */
+.s-section {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--txt-muted);
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  margin: 14px 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-soft);
+}
+
+/* Stat grid */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 13px;
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.15s;
+}
+.stat-card:hover { box-shadow: var(--shadow-md); }
+.stat-label {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--txt-muted);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.stat-value {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--txt-primary);
+  letter-spacing: -0.5px;
+  line-height: 1;
+  font-family: 'JetBrains Mono', monospace;
+}
+.stat-value.green { color: var(--z-green-600); }
+.stat-value.amber { color: var(--status-warn); }
+.stat-value.red   { color: var(--status-danger); }
+.stat-sub {
+  font-size: 10px;
+  margin-top: 4px;
+  color: var(--txt-muted);
+  font-weight: 500;
+}
+.stat-sub.up { color: var(--z-green-600); }
+
+/* Ticket cards */
+.ticket {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 11px 13px;
+  margin-bottom: 7px;
+  cursor: pointer;
+  transition: all 0.14s;
+  box-shadow: var(--shadow-sm);
+}
+.ticket:hover, .ticket.sel {
+  border-color: var(--z-green-400);
+  box-shadow: var(--shadow-green);
+  transform: translateX(2px);
+}
+.t-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 4px;
+}
+.t-id {
+  font-size: 10px;
+  color: var(--txt-muted);
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+.t-rider {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--txt-primary);
+  margin-top: 1px;
+}
+.t-info {
+  font-size: 11px;
+  color: var(--txt-secondary);
+  margin-top: 3px;
+}
+
+/* Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+}
+.b-new    { background: #dbeafe; color: #1e40af; }
+.b-active { background: var(--z-green-100); color: var(--z-green-800); }
+.b-wait   { background: #fef3c7; color: #92400e; }
+.b-repair { background: #ede9fe; color: #5b21b6; }
+.b-done   { background: var(--z-green-50); color: var(--z-green-700); border: 1px solid var(--z-green-200); }
+.b-dispute{ background: #fee2e2; color: #991b1b; }
+
+/* Mech mini cards */
+.mech-mini {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  margin-bottom: 6px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.14s;
+}
+.mech-mini:hover { border-color: var(--border-mid); box-shadow: var(--shadow-md); }
+.mm-name { font-size: var(--text-sm); font-weight: 700; color: var(--txt-primary); }
+.mm-loc  { font-size: 10px; color: var(--txt-muted); margin-top: 2px; }
+.mm-row  { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; }
+.mstatus {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+.ms-on   { background: var(--z-green-100); color: var(--z-green-800); }
+.ms-busy { background: #fef3c7; color: #92400e; }
+.ms-off  { background: var(--z-gray-100); color: var(--z-gray-500); }
+
+/* Add case form */
+.form-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--txt-secondary);
+  margin-bottom: 4px;
+  margin-top: 10px;
+  display: block;
+}
+.form-input {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--bg-inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  color: var(--txt-primary);
+  outline: none;
+  transition: border-color 0.14s, box-shadow 0.14s;
+}
+.form-input:focus {
+  border-color: var(--z-green-400);
+  box-shadow: 0 0 0 3px rgba(34,166,85,0.12);
+  background: var(--z-white);
+}
+.form-btn-primary {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(135deg, var(--z-green-600), var(--z-green-500));
+  color: var(--z-white);
+  border: none;
+  border-radius: var(--r-md);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 12px;
+  letter-spacing: 0.2px;
+  transition: all 0.15s;
+  box-shadow: var(--shadow-green);
+}
+.form-btn-primary:hover { background: linear-gradient(135deg, var(--z-green-700), var(--z-green-600)); transform: translateY(-1px); }
+.form-success {
+  display: none;
+  background: var(--z-green-50);
+  border: 1px solid var(--z-green-200);
+  border-radius: var(--r-md);
+  padding: 10px;
+  font-size: 11px;
+  color: var(--z-green-800);
+  font-weight: 700;
+  text-align: center;
+  margin-top: 8px;
+}
+
+/* History cards */
+.hcard {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 13px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow-sm);
+}
+.hcard-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+.hcard-id { font-size: 10px; color: var(--txt-muted); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+.hcard-rider { font-size: var(--text-sm); font-weight: 700; color: var(--txt-primary); }
+.hcard-meta { font-size: 11px; color: var(--txt-secondary); margin-bottom: 6px; }
+.hcard-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-bottom: 7px; }
+.hcell { background: var(--bg-inset); border-radius: var(--r-sm); padding: 5px 7px; text-align: center; }
+.hcell-l { font-size: 9px; color: var(--txt-muted); margin-bottom: 2px; font-weight: 500; }
+.hcell-v { font-size: 11px; font-weight: 700; color: var(--txt-primary); }
+.hcard-desc { font-size: 10px; color: var(--txt-secondary); line-height: 1.5; background: var(--bg-inset); border-radius: var(--r-sm); padding: 7px 9px; margin-bottom: 6px; }
+.hcard-fin { font-size: 11px; color: var(--txt-secondary); margin-bottom: 5px; }
+.hcard-review { font-size: 10px; color: var(--txt-muted); font-style: italic; }
+
+/* Review cards */
+.rcard {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 13px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* ═══════════════════════════════════════════════
+   MAIN AREA
+   ═══════════════════════════════════════════════ */
+.main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+/* Top bar */
+.topbar {
+  background: var(--bg-topbar);
+  border-bottom: 1px solid var(--border-soft);
+  padding: 0 24px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-sm);
+  flex-shrink: 0;
+  z-index: 5;
+}
+.topbar-left {}
+.topbar-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--txt-primary);
+  letter-spacing: -0.3px;
+}
+.topbar-sub {
+  font-size: 11px;
+  color: var(--txt-muted);
+  margin-top: 1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.topbar-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: var(--r-md);
+  border: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s;
+  letter-spacing: 0.1px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--z-green-600), var(--z-green-500));
+  color: var(--z-white);
+  box-shadow: var(--shadow-green);
+}
+.btn-primary:hover { background: linear-gradient(135deg, var(--z-green-700), var(--z-green-600)); transform: translateY(-1px); }
+.btn-ghost {
+  background: var(--bg-inset);
+  color: var(--txt-secondary);
+  border: 1px solid var(--border-soft);
+}
+.btn-ghost:hover { background: var(--z-green-50); color: var(--z-green-700); border-color: var(--border-mid); }
+
+/* Main body split */
+.main-body {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════════════
+   PHONE COLUMN
+   ═══════════════════════════════════════════════ */
+.phone-col {
+  width: var(--phone-col-w);
+  min-width: var(--phone-col-w);
+  padding: 20px;
+  border-right: 1px solid var(--border-soft);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  background: var(--bg-inset);
+}
+.phone-col-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+.phone-col-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--txt-muted);
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+.phone-step-dots {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.psdot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--z-gray-300);
+  transition: all 0.2s;
+}
+.psdot.active {
+  background: var(--z-green-500);
+  width: 14px;
+  border-radius: 3px;
+}
+
+/* Phone device */
+.phone {
+  width: 290px;
+  border-radius: 42px;
+  background: var(--z-gray-800);
+  padding: 10px;
+  box-shadow:
+    0 24px 48px rgba(15,23,42,0.18),
+    0 0 0 1px rgba(15,23,42,0.1),
+    inset 0 0 0 1px rgba(255,255,255,0.08);
+  position: relative;
+}
+.phone-notch {
+  width: 90px;
+  height: 22px;
+  background: var(--z-gray-800);
+  border-radius: 0 0 16px 16px;
+  margin: 0 auto -11px;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.notch-cam {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: 1.5px solid rgba(255,255,255,0.05);
+}
+.p-screen {
+  background: #f2f2f7;
+  border-radius: 32px;
+  overflow: hidden;
+  min-height: 540px;
+  position: relative;
+}
+.p-status-bar {
+  background: #1a1a2e;
+  padding: 10px 18px 6px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: rgba(255,255,255,0.7);
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* Screens */
+.scr { display: none; flex-direction: column; }
+.scr.show { display: flex; }
+
+/* Phone nav */
+.p-nav {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 14px;
+  background: var(--z-white);
+  border-bottom: 1px solid #e5e7eb;
+}
+.p-nav-green { background: var(--z-green-600); }
+.p-nav-red { background: #dc2626; }
+.p-back {
+  font-size: 18px;
+  cursor: pointer;
+  color: var(--z-green-600);
+  font-weight: 800;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.p-nav-green .p-back, .p-nav-red .p-back { color: rgba(255,255,255,0.9); }
+.p-nav-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1a1a2e;
+}
+.p-nav-green .p-nav-title, .p-nav-red .p-nav-title { color: var(--z-white); }
+
+/* Phone home */
+.home-hdr {
+  background: linear-gradient(160deg, #1a1a2e 0%, #0f2a1e 100%);
+  padding: 14px 16px 20px;
+}
+.home-logo {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--z-green-400);
+  letter-spacing: -0.5px;
+}
+.home-greet {
+  font-size: 11px;
+  color: rgba(255,255,255,0.45);
+  margin-top: 2px;
+}
+.p-body { padding: 13px 14px; }
+
+.rsa-tile {
+  background: linear-gradient(135deg, #fff1f1, #ffdede);
+  border: 2px solid #f87171;
+  border-radius: 13px;
+  padding: 13px;
+  margin-bottom: 11px;
+  cursor: pointer;
+  transition: transform 0.14s;
+}
+.rsa-tile:hover { transform: scale(1.01); }
+.rsa-tile-label { font-size: 9px; font-weight: 800; color: #991b1b; letter-spacing: 0.5px; margin-bottom: 3px; }
+.rsa-tile-title { font-size: 15px; font-weight: 900; color: #1a1a2e; }
+.rsa-tile-sub { font-size: 10px; color: #6b7280; margin-top: 2px; }
+
+.wallet {
+  background: #1a1a2e;
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 11px;
+}
+.w-amt { font-size: 15px; font-weight: 800; color: var(--z-green-400); }
+.w-lbl { font-size: 9px; color: rgba(255,255,255,0.35); margin-bottom: 2px; }
+
+/* Issue grid */
+.issue-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 11px; }
+.issue-btn {
+  background: var(--z-white);
+  border: 2px solid #e5e7eb;
+  border-radius: 11px;
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.issue-btn:hover, .issue-btn.picked {
+  border-color: var(--z-green-400);
+  background: var(--z-green-50);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(34,166,85,0.15);
+}
+.issue-icon { font-size: 22px; margin-bottom: 4px; }
+.issue-name { font-size: 10px; font-weight: 700; color: #1a1a2e; }
+.issue-desc { font-size: 9px; color: #6b7280; margin-top: 1px; }
+.esc-box {
+  background: #fff1f1;
+  border: 1px solid #fca5a5;
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  font-size: 10px;
+  color: #991b1b;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Location */
+.loc-box {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--r-md);
+  padding: 11px 12px;
+  margin-bottom: 10px;
+}
+.loc-lbl { font-size: 9px; font-weight: 700; color: #374151; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.5px; }
+.loc-val { font-size: 11px; color: #1a1a2e; font-weight: 600; }
+.loc-gps { font-size: 9px; color: var(--z-green-600); margin-top: 2px; font-weight: 700; }
+
+.p-inp {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 11px;
+  background: var(--z-white);
+  color: #1a1a2e;
+  margin-bottom: 9px;
+  outline: none;
+  transition: border-color 0.14s;
+}
+.p-inp:focus { border-color: var(--z-green-400); }
+.p-ta {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 8px;
+  font-size: 11px;
+  background: var(--z-white);
+  color: #1a1a2e;
+  height: 60px;
+  resize: none;
+  outline: none;
+}
+.p-ta:focus { border-color: var(--z-green-400); }
+.p-btn {
+  width: 100%;
+  padding: 11px;
+  border-radius: 9px;
+  border: none;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: all 0.14s;
+}
+.p-btn-g { background: var(--z-green-600); color: var(--z-white); }
+.p-btn-g:hover { background: var(--z-green-700); }
+.p-btn-r { background: #dc2626; color: var(--z-white); }
+.p-btn-grey { background: #f3f4f6; color: #374151; margin-top: 7px; }
+
+/* Mechanic cards in phone */
+.mcard {
+  background: var(--z-white);
+  border-radius: 11px;
+  padding: 12px;
+  margin-bottom: 9px;
+  cursor: pointer;
+  border: 2px solid #e5e7eb;
+  transition: all 0.14s;
+  position: relative;
+}
+.mcard:hover { border-color: var(--z-green-400); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(34,166,85,0.15); }
+.mcard.best { border-color: var(--z-green-500); background: var(--z-green-50); }
+.best-tag {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  background: var(--z-green-600);
+  color: var(--z-white);
+  font-size: 8px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9px;
+}
+.mc-name { font-size: 12px; font-weight: 800; color: #1a1a2e; }
+.mc-loc { font-size: 10px; color: #6b7280; margin-top: 1px; }
+.mc-row { display: flex; justify-content: space-between; align-items: center; margin-top: 5px; }
+.mc-dist { font-size: 11px; font-weight: 700; color: var(--z-green-600); }
+.mc-tags { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 5px; }
+.mc-tag { background: #f3f4f6; color: #374151; font-size: 8px; font-weight: 600; padding: 2px 6px; border-radius: 6px; }
+.mc-phone { font-size: 9px; color: #2563eb; margin-top: 4px; font-weight: 600; }
+.mc-avail { font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 9px; }
+.av-on { background: #d1fae5; color: #065f46; }
+.av-busy { background: #fef3c7; color: #92400e; }
+
+/* Mechanic detail */
+.md-box { background: var(--z-green-50); border: 1px solid var(--z-green-200); border-radius: 11px; padding: 12px; margin-bottom: 11px; }
+.md-name { font-size: 14px; font-weight: 900; color: #1a1a2e; }
+.md-row { font-size: 10px; color: #6b7280; margin-top: 3px; }
+.md-actions { display: flex; gap: 7px; margin-top: 9px; }
+.md-btn { flex: 1; padding: 9px; border-radius: 9px; border: none; font-size: 11px; font-weight: 700; cursor: pointer; text-align: center; }
+.md-g { background: var(--z-green-600); color: var(--z-white); }
+.md-b { background: #dbeafe; color: #1e40af; }
+.fee-note { background: #fef3c7; border: 1px solid #fcd34d; border-radius: 8px; padding: 9px 11px; font-size: 10px; color: #78350f; font-weight: 600; margin-bottom: 11px; }
+
+/* Case nav box */
+.case-box { background: var(--z-green-50); border: 1px solid var(--z-green-200); border-radius: var(--r-md); padding: 11px 13px; margin-bottom: 11px; }
+.case-box-title { font-size: 10px; font-weight: 800; color: #065f46; margin-bottom: 6px; }
+.case-row { font-size: 10px; color: #374151; line-height: 1.9; }
+
+/* Status tracker */
+.st-track { display: flex; flex-direction: column; gap: 0; margin: 12px 0; }
+.st-step { display: flex; gap: 9px; align-items: flex-start; }
+.st-left { display: flex; flex-direction: column; align-items: center; }
+.st-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.sd-done { background: var(--z-green-600); color: var(--z-white); }
+.sd-curr { background: #d97706; color: var(--z-white); }
+.sd-pend { background: #e5e7eb; color: #9ca3af; }
+.st-line { width: 2px; background: #e5e7eb; flex: 1; min-height: 14px; margin: 2px 0; }
+.st-txt { padding-bottom: 12px; padding-top: 1px; }
+.st-title { font-size: 11px; font-weight: 700; color: #1a1a2e; }
+.st-sub { font-size: 9px; color: #6b7280; margin-top: 1px; }
+
+/* Estimate */
+.est-box { background: var(--z-white); border: 1px solid #e5e7eb; border-radius: 11px; overflow: hidden; margin-bottom: 11px; }
+.est-hdr { background: #f9fafb; padding: 9px 12px; border-bottom: 1px solid #e5e7eb; }
+.est-hdr-title { font-size: 10px; font-weight: 800; color: #374151; text-transform: uppercase; letter-spacing: 0.4px; }
+.est-hdr-id { font-size: 9px; color: #9ca3af; margin-top: 1px; }
+.est-quote { background: #fef3c7; border-radius: 6px; padding: 8px; margin: 9px 12px; font-size: 10px; color: #78350f; line-height: 1.5; }
+.est-row { display: flex; justify-content: space-between; padding: 6px 12px; border-bottom: 1px solid #f3f4f6; font-size: 11px; color: #374151; }
+.est-total { display: flex; justify-content: space-between; padding: 9px 12px; font-size: 13px; font-weight: 900; color: #1a1a2e; }
+.est-note { padding: 7px 12px 11px; font-size: 9px; color: #9ca3af; border-top: 1px solid #f3f4f6; }
+
+/* Complete */
+.done-hero { text-align: center; padding: 20px 14px 14px; }
+.done-icon { font-size: 50px; }
+.done-title { font-size: 16px; font-weight: 900; color: #1a1a2e; margin-top: 8px; }
+.done-sub { font-size: 10px; color: #6b7280; margin-top: 3px; }
+.pay-sum { background: var(--z-green-50); border: 1px solid var(--z-green-200); border-radius: var(--r-md); padding: 12px; margin: 0 14px 12px; }
+.pay-row { display: flex; justify-content: space-between; font-size: 11px; color: #374151; padding: 3px 0; }
+.pay-note { font-size: 9px; color: #6b7280; margin-top: 5px; line-height: 1.5; }
+.star-row { display: flex; justify-content: center; gap: 7px; font-size: 28px; margin: 8px 0; }
+.star-s { cursor: pointer; opacity: 0.25; color: #f59e0b; transition: opacity 0.1s; }
+
+/* Escalation / dispute */
+.esc-hero { text-align: center; padding: 16px 14px 10px; }
+.esc-info { background: #fee2e2; border: 1px solid #fca5a5; border-radius: var(--r-md); padding: 11px 13px; margin: 0 14px 12px; }
+.esc-info-title { font-size: 10px; font-weight: 800; color: #991b1b; margin-bottom: 5px; }
+.esc-info-row { font-size: 10px; color: #374151; line-height: 1.9; }
+.disp-opt { background: #fee2e2; border: 1px solid #fca5a5; border-radius: 9px; padding: 10px; font-size: 11px; color: #991b1b; font-weight: 700; cursor: pointer; margin-bottom: 7px; }
+
+/* ═══════════════════════════════════════════════
+   DETAIL PANEL
+   ═══════════════════════════════════════════════ */
+.detail-col {
+  flex: 1;
+  padding: 20px 24px;
+  overflow-y: auto;
+  min-width: 0;
+  background: var(--bg-canvas);
+}
+
+/* Detail header */
+.det-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.det-title {
+  font-size: var(--text-md);
+  font-weight: 800;
+  color: var(--txt-primary);
+}
+.det-subtitle {
+  font-size: 11px;
+  color: var(--txt-muted);
+  margin-top: 2px;
+  font-weight: 500;
+}
+
+/* KPI row */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+}
+.kpi-card:hover { box-shadow: var(--shadow-md); transform: translateY(-1px); }
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--z-green-500), var(--z-green-300));
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.kpi-card.amber::before { background: linear-gradient(90deg, #d97706, #fbbf24); }
+.kpi-card.blue::before  { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+.kpi-card.purple::before { background: linear-gradient(90deg, #7c3aed, #a78bfa); }
+.kpi-icon {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+.kpi-value {
+  font-size: var(--text-3xl);
+  font-weight: 900;
+  color: var(--txt-primary);
+  letter-spacing: -1px;
+  line-height: 1;
+  font-family: 'JetBrains Mono', monospace;
+}
+.kpi-label {
+  font-size: 11px;
+  color: var(--txt-secondary);
+  margin-top: 5px;
+  font-weight: 500;
+}
+.kpi-change {
+  font-size: 11px;
+  margin-top: 4px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.kpi-change.up { color: var(--z-green-600); }
+.kpi-change.down { color: var(--status-danger); }
+
+/* Detail info grid */
+.info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.info-cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  box-shadow: var(--shadow-sm);
+}
+.ic-label { font-size: 10px; color: var(--txt-muted); font-weight: 600; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.4px; }
+.ic-value { font-size: 14px; font-weight: 700; color: var(--txt-primary); }
+.ic-sub { font-size: 10px; color: var(--txt-muted); margin-top: 3px; }
+
+/* Detail card */
+.det-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.det-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.det-card-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--txt-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.det-card-action {
+  font-size: 11px;
+  color: var(--z-green-600);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Timeline */
+.tl-step { display: flex; gap: 10px; align-items: flex-start; }
+.tl-left { display: flex; flex-direction: column; align-items: center; }
+.tl-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.td-done { background: var(--z-green-600); color: var(--z-white); }
+.td-curr { background: #d97706; color: var(--z-white); }
+.td-pend { background: var(--z-gray-150); color: var(--z-gray-400); }
+.tl-line { width: 2px; background: var(--border-soft); flex: 1; min-height: 14px; margin: 2px 0; }
+.tl-txt { padding-bottom: 12px; padding-top: 1px; }
+.tl-title { font-size: 12px; font-weight: 600; color: var(--txt-primary); }
+.tl-sub { font-size: 11px; color: var(--txt-secondary); margin-top: 2px; }
+.tl-time { font-size: 10px; color: var(--z-green-600); margin-top: 2px; font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+/* Action buttons */
+.act-row { display: flex; gap: 7px; flex-wrap: wrap; }
+.a-btn {
+  padding: 7px 14px;
+  border-radius: var(--r-sm);
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s;
+}
+.ag { background: var(--z-green-100); color: var(--z-green-800); }
+.ag:hover { background: var(--z-green-200); }
+.ar { background: #fee2e2; color: #991b1b; }
+.ar:hover { background: #fecaca; }
+.ab { background: #dbeafe; color: #1e40af; }
+.ab:hover { background: #bfdbfe; }
+.ao { background: #fef3c7; color: #92400e; }
+.ao:hover { background: #fde68a; }
+.an { background: var(--z-gray-100); color: var(--z-gray-600); }
+.an:hover { background: var(--z-gray-200); }
+
+/* Payout table */
+.pt-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--txt-secondary);
+}
+.pt-row:last-child { border-bottom: none; }
+.pt-name { color: var(--txt-primary); font-weight: 600; font-size: 11px; }
+
+/* Bar chart */
+.chart-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 80px;
+  margin-top: 12px;
+}
+.bar-grp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+}
+.bar {
+  border-radius: 4px 4px 0 0;
+  flex: none;
+  width: 100%;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+.bar:hover { filter: brightness(0.9); }
+.bar-lbl { font-size: 9px; color: var(--txt-muted); font-weight: 500; }
+.bar-val { font-size: 9px; font-weight: 700; color: var(--txt-secondary); }
+
+/* ═══════════════════════════════════════════════
+   FEEDBACK MODAL
+   ═══════════════════════════════════════════════ */
+.fb-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,23,42,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.fb-box {
+  background: var(--z-white);
+  border-radius: var(--r-xl);
+  width: 100%;
+  max-width: 540px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-soft);
+}
+.fb-hdr {
+  background: linear-gradient(135deg, #0f1f0f, #0a2a18);
+  padding: 22px 26px;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  position: relative;
+}
+.fb-logo { font-size: 18px; font-weight: 900; color: var(--z-green-400); }
+.fb-title { font-size: 15px; font-weight: 700; color: var(--z-white); margin-top: 3px; }
+.fb-sub { font-size: 10px; color: rgba(255,255,255,0.4); margin-top: 2px; }
+.fb-close {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  background: rgba(255,255,255,0.1);
+  border: none;
+  color: rgba(255,255,255,0.7);
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  transition: background 0.14s;
+}
+.fb-close:hover { background: rgba(255,255,255,0.2); color: var(--z-white); }
+.fb-body { padding: 20px; }
+.fb-field {
+  background: var(--bg-inset);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-soft);
+}
+.fb-label { font-size: 11px; font-weight: 700; color: var(--txt-secondary); margin-bottom: 4px; }
+.fb-hint { font-size: 10px; color: var(--txt-muted); margin-bottom: 7px; }
+.fb-field input, .fb-field select, .fb-field textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1.5px solid var(--border-soft);
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--txt-primary);
+  outline: none;
+  background: var(--z-white);
+  font-family: inherit;
+  transition: border-color 0.14s;
+}
+.fb-field input:focus, .fb-field select:focus, .fb-field textarea:focus {
+  border-color: var(--z-green-400);
+  box-shadow: 0 0 0 3px rgba(34,166,85,0.1);
+}
+.fb-field textarea { height: 70px; resize: none; }
+.fb-stars { display: flex; gap: 7px; font-size: 28px; cursor: pointer; margin-top: 4px; }
+.fb-star { opacity: 0.2; color: #f59e0b; transition: opacity 0.1s; cursor: pointer; border: none; background: none; padding: 0; }
+.fb-submit {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--z-green-700), var(--z-green-500));
+  color: var(--z-white);
+  border: none;
+  border-radius: var(--r-md);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  margin-top: 4px;
+  transition: all 0.15s;
+}
+.fb-submit:hover { background: linear-gradient(135deg, var(--z-green-800), var(--z-green-600)); }
+.fb-ok {
+  display: none;
+  background: var(--z-green-50);
+  border: 1px solid var(--z-green-200);
+  border-radius: var(--r-md);
+  padding: 20px;
+  text-align: center;
+  margin-top: 12px;
+}
+.fb-ok-icon { font-size: 34px; }
+.fb-ok-title { font-size: 15px; font-weight: 800; color: var(--z-green-800); margin-top: 7px; }
+.fb-ok-sub { font-size: 11px; color: var(--txt-secondary); margin-top: 3px; }
+.fb-note { font-size: 10px; color: var(--txt-muted); text-align: center; margin-top: 11px; line-height: 1.6; padding-bottom: 4px; }
+
+/* ═══════════════════════════════════════════════
+   CASE POPUP
+   ═══════════════════════════════════════════════ */
+.popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15,23,42,0.6);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.popup-box {
+  background: var(--z-white);
+  border: 1px solid var(--border-mid);
+  border-radius: var(--r-xl);
+  width: 100%;
+  max-width: 500px;
+  max-height: 85vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+}
+.popup-hdr {
+  background: linear-gradient(135deg, #0a2010, #0f3020);
+  padding: 16px 20px;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.popup-hdr-id { font-size: 10px; color: var(--z-green-400); font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+.popup-hdr-rider { font-size: 15px; font-weight: 900; color: var(--z-white); margin-top: 2px; }
+.popup-close {
+  background: rgba(255,255,255,0.1);
+  border: none;
+  color: rgba(255,255,255,0.7);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.14s;
+}
+.popup-close:hover { background: rgba(255,255,255,0.2); }
+.popup-body { padding: 18px 20px; }
+.popup-timing {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.pt-cell {
+  background: var(--bg-inset);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-md);
+  padding: 10px 12px;
+  text-align: center;
+}
+.pt-cell-l { font-size: 8px; color: var(--txt-muted); font-weight: 700; text-transform: uppercase; margin-bottom: 3px; letter-spacing: 0.5px; }
+.pt-cell-v { font-size: 12px; font-weight: 800; color: var(--txt-primary); }
+.popup-section { font-size: 10px; font-weight: 700; color: var(--txt-muted); letter-spacing: 0.6px; text-transform: uppercase; margin: 14px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-soft); }
+.popup-desc { background: var(--bg-inset); border-radius: var(--r-sm); padding: 10px 12px; font-size: 11px; color: var(--txt-secondary); line-height: 1.6; border: 1px solid var(--border-soft); }
+.popup-fin-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--border-soft); font-size: 11px; }
+.popup-fin-row:last-child { border-bottom: none; }
+.popup-stars { font-size: 16px; margin-bottom: 6px; }
+.popup-review { background: var(--bg-inset); border-radius: var(--r-sm); padding: 10px 12px; font-size: 11px; color: var(--txt-secondary); font-style: italic; line-height: 1.5; border: 1px solid var(--border-soft); }
+
+/* ═══════════════════════════════════════════════
+   UTILS
+   ═══════════════════════════════════════════════ */
+@keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+.pulse { animation: pulse 2s infinite; }
+
+.cg { color: var(--z-green-600); }
+.ca { color: var(--status-warn); }
+.cr { color: var(--status-danger); }
+.cb { color: var(--status-info); }
+
+/* Empty state */
+.empty-state {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  padding: 24px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+}
+.empty-state-icon { font-size: 28px; margin-bottom: 8px; }
+.empty-state-title { font-size: 13px; font-weight: 700; color: var(--txt-primary); }
+.empty-state-sub { font-size: 11px; color: var(--txt-muted); margin-top: 4px; }
+
+/* Welcome / default detail state */
+.welcome-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  padding: 40px;
+}
+.welcome-logo {
+  width: 72px;
+  height: 72px;
+  background: linear-gradient(135deg, var(--z-green-600), var(--z-green-400));
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-green);
+}
+.welcome-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--txt-primary);
+  letter-spacing: -0.4px;
+  margin-bottom: 8px;
+}
+.welcome-sub {
+  font-size: 13px;
+  color: var(--txt-muted);
+  line-height: 1.6;
+  max-width: 320px;
+}
+
+/* Metric band */
+.metric-band {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.metric-tile {
+  background: var(--bg-card);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--r-lg);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  position: relative;
+  overflow: hidden;
+}
+.metric-tile::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--z-green-500), var(--z-green-200));
+}
+.metric-label { font-size: 11px; font-weight: 600; color: var(--txt-muted); margin-bottom: 8px; }
+.metric-value { font-size: 28px; font-weight: 900; color: var(--txt-primary); letter-spacing: -1px; font-family: 'JetBrains Mono', monospace; }
+.metric-unit { font-size: 14px; color: var(--txt-muted); font-weight: 500; }
+
+/* Sparkline inline */
+.sparkline-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  margin-top: 8px;
+  height: 28px;
+}
+.spark-bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  background: var(--z-green-200);
+  transition: background 0.15s;
+}
+.spark-bar.hi { background: var(--z-green-500); }
+.spark-bar:hover { background: var(--z-green-400); }
+
+/* Topbar location pill */
+.loc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--txt-secondary);
+  font-weight: 500;
+}
+
+/* Rating stars */
+.stars-sm { font-size: 12px; }
+
+/* sidebar footer */
+.s-footer {
+  padding: 12px 16px;
+  border-top: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.s-footer-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--z-green-600), var(--z-green-400));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--z-white);
+  flex-shrink: 0;
+}
+.s-footer-name { font-size: 12px; font-weight: 700; color: var(--txt-primary); }
+.s-footer-role { font-size: 10px; color: var(--txt-muted); }
+
+/* Divider */
+.divider { height: 1px; background: var(--border-soft); margin: 10px 0; }
+
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+<div class="sidebar">
+
+  <!-- Brand -->
+  <div class="s-brand">
+    <div class="s-brand-row">
+      <div class="s-logo-mark"><span class="s-logo-bolt">⚡</span></div>
+      <div class="s-brand-text">
+        <div class="s-brand-name">Zypp <span>Electric</span></div>
+        <div class="s-brand-sub">RSA Operations · Delhi NCR</div>
+      </div>
+    </div>
+    <div class="s-live-pill">
+      <div class="live-dot"></div>
+      Live · Dec 3, 2024
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <div class="s-nav">
+    <div class="s-nav-item active" onclick="showTab('t-live',this)">
+      <span class="s-nav-icon">⚡</span>
+      <span class="s-nav-label">Live Tickets</span>
+      <span class="s-nav-badge">6</span>
+    </div>
+    <div class="s-nav-item" onclick="showTab('t-mechs',this)">
+      <span class="s-nav-icon">🔧</span>
+      <span class="s-nav-label">Mechanics</span>
+      <span class="s-nav-badge">11</span>
+    </div>
+    <div class="s-nav-item" onclick="showTab('t-add',this)">
+      <span class="s-nav-icon">+</span>
+      <span class="s-nav-label">New Case</span>
+    </div>
+    <div class="s-nav-item" onclick="showTab('t-hist',this)">
+      <span class="s-nav-icon">📋</span>
+      <span class="s-nav-label">Case History</span>
+    </div>
+    <div class="s-nav-item" onclick="showTab('t-rev',this)">
+      <span class="s-nav-icon">★</span>
+      <span class="s-nav-label">Reviews</span>
+    </div>
+  </div>
+
+  <!-- Scrollable body -->
+  <div class="s-body">
+
+    <!-- LIVE TICKETS -->
+    <div class="op-panel show" id="t-live">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Today</div>
+          <div class="stat-value">0</div>
+          <div class="stat-sub">Cases</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Active</div>
+          <div class="stat-value amber">0</div>
+          <div class="stat-sub up">All clear</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Completed</div>
+          <div class="stat-value green">6</div>
+          <div class="stat-sub">Nov 25–Dec 2</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Revenue</div>
+          <div class="stat-value">₹354</div>
+          <div class="stat-sub up">6 × ₹59</div>
+        </div>
+      </div>
+
+      <div class="s-section">Active Tickets</div>
+      <div id="live-ticket-list">
+        <div class="empty-state">
+          <div class="empty-state-icon">✅</div>
+          <div class="empty-state-title">No active cases</div>
+          <div class="empty-state-sub">All 6 cases completed · Dec 3</div>
+        </div>
+      </div>
+
+      <div class="s-section">Completed Cases</div>
+      <div class="ticket" onclick="showCasePopup('H001')">
+        <div class="t-top"><div><div class="t-id">#RSA-H001</div><div class="t-rider">Suresh Yadav</div></div><span class="badge b-done">✓ Done</span></div>
+        <div class="t-info">🏍 Throttle Issue · OLIV Electric · 2 Dec</div>
+      </div>
+      <div class="ticket" onclick="showCasePopup('H002')">
+        <div class="t-top"><div><div class="t-id">#RSA-H002</div><div class="t-rider">Kavita Rawat</div></div><span class="badge b-done">✓ Done</span></div>
+        <div class="t-info">🛑 Disc Pad Change · FixWheel · 1 Dec</div>
+      </div>
+      <div class="ticket" onclick="showCasePopup('H003')">
+        <div class="t-top"><div><div class="t-id">#RSA-H003</div><div class="t-rider">Prakash Nair</div></div><span class="badge b-done">✓ Done</span></div>
+        <div class="t-info">💡 Indicator · THE RIDE ON BIKE · 30 Nov</div>
+      </div>
+      <div class="ticket" onclick="showCasePopup('H004')">
+        <div class="t-top"><div><div class="t-id">#RSA-H004</div><div class="t-rider">Anita Verma</div></div><span class="badge b-done">✓ Done</span></div>
+        <div class="t-info">⚡ Wiring Fix · Dubey Electric · 28 Nov</div>
+      </div>
+      <div class="ticket" onclick="showCasePopup('H005')">
+        <div class="t-top"><div><div class="t-id">#RSA-H005</div><div class="t-rider">Deepak Negi</div></div><span class="badge b-done">✓ Done</span></div>
+        <div class="t-info">🛞 Tyre Puncture · Okaya EV Club · 27 Nov</div>
+      </div>
+      <div class="ticket" onclick="showCasePopup('H006')">
+        <div class="t-top"><div><div class="t-id">#RSA-H006</div><div class="t-rider">Ramesh Gupta</div></div><span class="badge b-done">✓ Done</span></div>
+        <div class="t-info">🔩 Loose Part · GLIDECHARGE HUB · 25 Nov</div>
+      </div>
+    </div>
+
+    <!-- MECHANICS -->
+    <div class="op-panel" id="t-mechs">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Total</div><div class="stat-value">11</div><div class="stat-sub">Partners</div></div>
+        <div class="stat-card"><div class="stat-label">Available</div><div class="stat-value green">11</div></div>
+        <div class="stat-card"><div class="stat-label">Busy</div><div class="stat-value amber">0</div></div>
+        <div class="stat-card"><div class="stat-label">Offline</div><div class="stat-value red">0</div></div>
+      </div>
+      <div class="s-section">Partner Mechanics</div>
+      <div id="all-mech-mini"></div>
+    </div>
+
+    <!-- ADD CASE -->
+    <div class="op-panel" id="t-add">
+      <div class="s-section">Create RSA Case</div>
+      <label class="form-label">Rider Name *</label>
+      <input class="form-input" id="ac-rider" placeholder="Full name" />
+      <label class="form-label">Vehicle ID *</label>
+      <input class="form-input" id="ac-vehicle" placeholder="e.g. ZP-DL-1234" />
+      <label class="form-label">Rider Phone</label>
+      <input class="form-input" id="ac-phone" placeholder="10-digit number" />
+      <label class="form-label">Issue Type *</label>
+      <select class="form-input" id="ac-issue">
+        <option>Tyre Puncture</option>
+        <option>Brake Problem</option>
+        <option>Indicator / Light</option>
+        <option>Electrical Issue</option>
+        <option>Throttle Issue</option>
+        <option>Disc Pad Change</option>
+        <option>Wiring Fix</option>
+        <option>Loose Part / Body</option>
+        <option>Other Minor Issue</option>
+      </select>
+      <label class="form-label">Location / Area *</label>
+      <input class="form-input" id="ac-loc" placeholder="Sector / area name" />
+      <label class="form-label">Assign Mechanic</label>
+      <select class="form-input" id="ac-mech">
+        <option value="">— Auto-assign nearest —</option>
+        <option>The Bike World Doorstep Bike Service</option>
+        <option>THE RIDE ON BIKE</option>
+        <option>Dubey Electric Two Wheeler Repairing</option>
+        <option>OLIV Electric</option>
+        <option>Satyam Electric Scooty Repairing</option>
+        <option>Friends Auto Sales Electric Vehicles</option>
+        <option>Okaya EV Club</option>
+        <option>GLIDECHARGE HUB ENTERPRISES</option>
+        <option>FixWheel</option>
+        <option>Bike Garage In</option>
+        <option>Revolve EV Store</option>
+      </select>
+      <label class="form-label">Notes</label>
+      <textarea class="form-input" id="ac-notes" style="height:55px;resize:none;" placeholder="Additional info..."></textarea>
+      <button class="form-btn-primary" onclick="addCase()">Create RSA Case</button>
+      <div class="form-success" id="ac-success"></div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="op-panel" id="t-hist">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Last 7 Days</div><div class="stat-value green">6</div><div class="stat-sub">Jobs done</div></div>
+        <div class="stat-card"><div class="stat-label">Fees Earned</div><div class="stat-value">₹354</div><div class="stat-sub up">6 cases</div></div>
+      </div>
+      <div class="s-section">Completed Repairs</div>
+      <div id="history-list"></div>
+    </div>
+
+    <!-- REVIEWS -->
+    <div class="op-panel" id="t-rev">
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-value green">5.0★</div></div>
+        <div class="stat-card"><div class="stat-label">Reviews</div><div class="stat-value">6</div><div class="stat-sub">This week</div></div>
+      </div>
+      <div class="s-section">Rider Reviews</div>
+      <div id="reviews-list"></div>
+      <div style="margin-top:8px;background:var(--z-green-50);border:1px solid var(--z-green-200);border-radius:var(--r-md);padding:11px;font-size:11px;color:var(--z-green-700);text-align:center;cursor:pointer;font-weight:600;" onclick="openFeedback()">
+        Open Rider Feedback Form →
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="s-footer">
+    <div class="s-footer-avatar">Z</div>
+    <div>
+      <div class="s-footer-name">Zypp Ops Admin</div>
+      <div class="s-footer-role">Delhi NCR · RSA Manager</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ MAIN ═══════════════════════════ -->
+<div class="main">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-title" id="top-title">RSA Operations Dashboard</div>
+      <div class="topbar-sub">
+        <div class="live-dot" style="width:5px;height:5px;"></div>
+        Live System
+        <span style="color:var(--border-strong);">·</span>
+        <span class="loc-pill">📍 Delhi NCR</span>
+        <span style="color:var(--border-strong);">·</span>
+        ₹59 platform fee per job
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" onclick="openFeedback()">📋 Rider Feedback</button>
+      <button class="btn btn-primary" onclick="showTab('t-add',null);document.querySelectorAll('.s-nav-item').forEach((t,i)=>{t.classList.toggle('active',i===2)})">+ New Case</button>
+    </div>
+  </div>
+
+  <!-- Body split -->
+  <div class="main-body">
+
+    <!-- PHONE COLUMN -->
+    <div class="phone-col">
+      <div class="phone-col-header">
+        <div class="phone-col-label">Rider App Simulation</div>
+        <div class="phone-step-dots" id="step-dots"></div>
+      </div>
+
+      <div class="phone">
+        <div class="phone-notch">
+          <div class="notch-cam"></div>
+          <div class="notch-cam" style="width:12px;border-radius:3px;"></div>
+        </div>
+        <div class="p-status-bar">
+          <span>9:41</span>
+          <span>🔋 ●●●●</span>
+        </div>
+        <div class="p-screen">
+
+          <!-- S0 HOME -->
+          <div class="scr show" id="s0">
+            <div class="home-hdr">
+              <div class="home-logo">⚡ Zypp</div>
+              <div class="home-greet">Good morning, Rajan 👋</div>
+            </div>
+            <div class="p-body">
+              <div class="wallet">
+                <div><div class="w-lbl">ZYPP WALLET</div><div class="w-amt">₹ 847.50</div></div>
+                <div style="text-align:right;"><div class="w-lbl">VEHICLE</div><div style="font-size:10px;color:#9ca3af;font-weight:700;">ZP-DL-9271</div></div>
+              </div>
+              <div class="rsa-tile" onclick="go(1)">
+                <div class="rsa-tile-label">🆘 ROADSIDE ASSISTANCE</div>
+                <div class="rsa-tile-title">Need Help? Find a Mechanic</div>
+                <div class="rsa-tile-sub">Tap to find a Zypp-partnered mechanic near you →</div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:9px;padding:10px;text-align:center;cursor:pointer;"><div style="font-size:17px;">📍</div><div style="font-size:9px;font-weight:700;margin-top:3px;color:#374151;">Track Delivery</div></div>
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:9px;padding:10px;text-align:center;cursor:pointer;"><div style="font-size:17px;">📊</div><div style="font-size:9px;font-weight:700;margin-top:3px;color:#374151;">My Trips</div></div>
+              </div>
+              <div style="margin-top:9px;background:var(--z-green-50);border:1px solid var(--z-green-200);border-radius:8px;padding:8px 10px;font-size:9px;color:#065f46;font-weight:600;">🔋 Battery 68% · 📍 Sector 141, Noida</div>
+            </div>
+          </div>
+
+          <!-- S1 WHAT'S WRONG -->
+          <div class="scr" id="s1">
+            <div class="p-nav p-nav-red">
+              <span class="p-back" onclick="go(0)">←</span>
+              <span class="p-nav-title">🆘 What's wrong?</span>
+            </div>
+            <div class="p-body">
+              <div style="font-size:10px;color:#6b7280;margin-bottom:10px;">Select issue — we'll find the nearest mechanic for you.</div>
+              <div class="issue-grid">
+                <div class="issue-btn" onclick="pickIssue(this,'Tyre Puncture')"><div class="issue-icon">🛞</div><div class="issue-name">Tyre Puncture</div><div class="issue-desc">Flat / slow leak</div></div>
+                <div class="issue-btn" onclick="pickIssue(this,'Brake Problem')"><div class="issue-icon">🛑</div><div class="issue-name">Brake Problem</div><div class="issue-desc">Not gripping / loose</div></div>
+                <div class="issue-btn" onclick="pickIssue(this,'Light / Indicator')"><div class="issue-icon">💡</div><div class="issue-name">Light / Indicator</div><div class="issue-desc">Not working</div></div>
+                <div class="issue-btn" onclick="pickIssue(this,'Electrical Issue')"><div class="issue-icon">⚡</div><div class="issue-name">Electrical Issue</div><div class="issue-desc">Wiring / fuse</div></div>
+                <div class="issue-btn" onclick="pickIssue(this,'Throttle Issue')"><div class="issue-icon">🏍</div><div class="issue-name">Throttle Issue</div><div class="issue-desc">Sticking / no response</div></div>
+                <div class="issue-btn" onclick="pickIssue(this,'Other Minor Issue')"><div class="issue-icon">🔧</div><div class="issue-name">Other Minor</div><div class="issue-desc">Loose part / body</div></div>
+              </div>
+              <div class="esc-box" onclick="go('esc')">🔋 Battery / Motor / Accident? <strong>→ Escalate to Zypp Hub</strong></div>
+            </div>
+          </div>
+
+          <!-- S2 LOCATION -->
+          <div class="scr" id="s2">
+            <div class="p-nav"><span class="p-back" onclick="go(1)">←</span><span class="p-nav-title">📍 Your Location</span></div>
+            <div class="p-body">
+              <div class="loc-box">
+                <div class="loc-lbl">Auto-detected Location</div>
+                <div class="loc-val">Near SBI ATM, Sector 141 Market, Noida</div>
+                <div class="loc-gps">📡 GPS Active · ±12m accuracy ✓</div>
+              </div>
+              <input class="p-inp" placeholder="Add landmark (optional)..." id="inp-landmark" />
+              <div style="font-size:10px;font-weight:600;color:#374151;margin-bottom:5px;">Describe the issue</div>
+              <textarea class="p-ta" placeholder="e.g. front tyre is flat, can't ride..." id="inp-desc"></textarea>
+              <button class="p-btn p-btn-g" onclick="go(3)" style="margin-top:9px;">🔍 Find Nearby Mechanics</button>
+            </div>
+          </div>
+
+          <!-- S3 MECHANIC LIST -->
+          <div class="scr" id="s3">
+            <div class="p-nav"><span class="p-back" onclick="go(2)">←</span><span class="p-nav-title">Nearby Mechanics</span></div>
+            <div class="p-body" style="padding-top:7px;">
+              <div style="font-size:9px;color:#6b7280;margin-bottom:9px;">Showing <strong style="color:#1a1a2e;">11 partnered mechanics</strong> · Delhi NCR</div>
+              <div id="phone-mech-list"></div>
+            </div>
+          </div>
+
+          <!-- S4 MECHANIC DETAIL -->
+          <div class="scr" id="s4">
+            <div class="p-nav"><span class="p-back" onclick="go(3)">←</span><span class="p-nav-title" id="s4-title">Mechanic</span></div>
+            <div class="p-body">
+              <div class="md-box" id="s4-content"></div>
+              <div class="fee-note">💳 You pay mechanic directly for parts + labour. Zypp deducts ₹59 platform fee from mechanic.</div>
+              <div class="md-actions">
+                <div class="md-btn md-g" onclick="go(5)">🗺 Navigate Here</div>
+                <div class="md-btn md-b" id="s4-call-btn">📞 Call</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- S5 ON THE WAY -->
+          <div class="scr" id="s5">
+            <div class="p-nav p-nav-green">
+              <span style="color:#fff;font-size:13px;font-weight:900;">On Your Way!</span>
+              <span style="color:rgba(255,255,255,0.7);font-size:10px;margin-top:1px;margin-left:auto;" id="s5-mech">—</span>
+            </div>
+            <div class="p-body">
+              <div style="background:#1a1a2e;border-radius:10px;height:120px;display:flex;align-items:center;justify-content:center;margin-bottom:12px;">
+                <div style="text-align:center;color:#fff;"><div style="font-size:28px;">🗺</div><div style="font-size:9px;opacity:0.4;margin-top:4px;">Navigation active</div></div>
+              </div>
+              <div class="case-box">
+                <div class="case-box-title">📋 Case Created</div>
+                <div class="case-row" id="s5-case"></div>
+              </div>
+              <button class="p-btn p-btn-g" onclick="go(6)">✅ I've Reached</button>
+            </div>
+          </div>
+
+          <!-- S6 INSPECTION -->
+          <div class="scr" id="s6">
+            <div class="p-nav p-nav-green"><span style="color:#fff;font-size:12px;font-weight:900;">Inspection in Progress</span></div>
+            <div class="p-body">
+              <div style="text-align:center;padding:12px 0 8px;"><div style="font-size:36px;">🔧</div><div style="font-size:13px;font-weight:800;color:#1a1a2e;margin-top:6px;">Mechanic is inspecting</div><div style="font-size:10px;color:#6b7280;margin-top:2px;">Estimate will come shortly</div></div>
+              <div class="st-track">
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-done">✓</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Issue Reported</div><div class="st-sub" id="s6-issue">—</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-done">✓</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Mechanic Selected</div><div class="st-sub" id="s6-mech">—</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-curr pulse">●</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Inspection...</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-pend">4</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title" style="color:#9ca3af;">Approve Estimate</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-pend">5</div></div><div class="st-txt"><div class="st-title" style="color:#9ca3af;">Repair & Done</div></div></div>
+              </div>
+              <button class="p-btn p-btn-g" onclick="go(7)">📋 Estimate Ready — View It</button>
+            </div>
+          </div>
+
+          <!-- S7 ESTIMATE -->
+          <div class="scr" id="s7">
+            <div class="p-nav p-nav-green"><span style="color:#fff;font-size:12px;font-weight:900;">Review Estimate</span></div>
+            <div class="p-body" style="padding-top:9px;">
+              <div class="est-box">
+                <div class="est-hdr"><div class="est-hdr-title">Repair Estimate</div><div class="est-hdr-id" id="s7-id">#RSA-001 · Tyre Puncture</div></div>
+                <div class="est-quote" id="s7-quote">Mechanic says: "Front tyre has a nail puncture. Tube needs patching — 20 mins."</div>
+                <div class="est-row"><span>Labour</span><span style="font-weight:700;">₹60</span></div>
+                <div class="est-row"><span>Patch kit</span><span style="font-weight:700;">₹20</span></div>
+                <div class="est-row"><span>Tyre inflation</span><span style="font-weight:700;">₹10</span></div>
+                <div class="est-total"><span>You Pay Mechanic</span><span>₹90</span></div>
+                <div class="est-note">Pay directly to mechanic. Zypp deducts ₹59 from mechanic — not from you.</div>
+              </div>
+              <button class="p-btn p-btn-g" onclick="go(8)">✅ Approve — Start Repair</button>
+              <button class="p-btn p-btn-grey" onclick="go(3)">❌ Reject — Find Another</button>
+            </div>
+          </div>
+
+          <!-- S8 CONFIRM REPAIR -->
+          <div class="scr" id="s8">
+            <div class="p-nav p-nav-green"><span style="color:#fff;font-size:12px;font-weight:900;">Confirm Repair</span></div>
+            <div class="p-body">
+              <div style="text-align:center;padding:12px 0 8px;"><div style="font-size:36px;">🛵</div><div style="font-size:13px;font-weight:800;color:#1a1a2e;margin-top:6px;">Is your vehicle fixed?</div></div>
+              <div class="st-track">
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-done">✓</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Issue Reported</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-done">✓</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Mechanic Reached</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-done">✓</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Inspection Done</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-done">✓</div><div class="st-line"></div></div><div class="st-txt"><div class="st-title">Estimate Approved</div></div></div>
+                <div class="st-step"><div class="st-left"><div class="st-dot sd-curr pulse">●</div></div><div class="st-txt"><div class="st-title" style="color:#d97706;">Waiting for your confirmation</div></div></div>
+              </div>
+              <button class="p-btn p-btn-g" onclick="go(9)">✅ Yes — Vehicle is Fixed!</button>
+              <button class="p-btn p-btn-grey" onclick="go('disp')">⚠ No — Report Issue</button>
+            </div>
+          </div>
+
+          <!-- S9 COMPLETE -->
+          <div class="scr" id="s9">
+            <div class="done-hero">
+              <div class="done-icon">✅</div>
+              <div class="done-title">Vehicle Fixed!</div>
+              <div class="done-sub" id="s9-sub">Case closed</div>
+            </div>
+            <div class="pay-sum">
+              <div style="font-size:10px;font-weight:800;color:#065f46;margin-bottom:6px;">Payment Summary</div>
+              <div class="pay-row"><span>You paid mechanic</span><span style="font-weight:800;">₹90</span></div>
+              <div class="pay-row"><span>Payment mode</span><span>Direct to mechanic</span></div>
+              <div class="pay-note">Zypp deducts ₹59 from mechanic separately. Weekly payout settled to mechanic.</div>
+            </div>
+            <div style="padding:0 14px 14px;">
+              <div style="font-size:11px;font-weight:700;color:#374151;text-align:center;margin-bottom:7px;">Rate your experience</div>
+              <div class="star-row" id="s9-stars">
+                <span class="star-s" onclick="rateStar(1)">★</span>
+                <span class="star-s" onclick="rateStar(2)">★</span>
+                <span class="star-s" onclick="rateStar(3)">★</span>
+                <span class="star-s" onclick="rateStar(4)">★</span>
+                <span class="star-s" onclick="rateStar(5)">★</span>
+              </div>
+              <button class="p-btn p-btn-g" style="margin-top:7px;" onclick="go(0)">Back to Home</button>
+            </div>
+          </div>
+
+          <!-- ESCALATION -->
+          <div class="scr" id="sesc">
+            <div class="p-nav p-nav-red"><span class="p-back" onclick="go(1)" style="color:#fff;">←</span><span class="p-nav-title">🆘 Escalate to Hub</span></div>
+            <div class="esc-hero">
+              <div style="font-size:40px;">🚨</div>
+              <div style="font-size:14px;font-weight:900;color:#1a1a2e;margin-top:8px;">Contacting Zypp Hub</div>
+              <div style="font-size:10px;color:#6b7280;margin-top:3px;">For battery, motor, or accident issues</div>
+            </div>
+            <div class="esc-info">
+              <div class="esc-info-title">What happens next</div>
+              <div class="esc-info-row">📞 Zypp Hub will call within 5 mins<br>🚐 Tow / replacement bike arranged<br>🔋 EV specialist dispatched<br>📋 Case auto-logged in system</div>
+            </div>
+            <div style="padding:0 14px 14px;">
+              <button class="p-btn p-btn-r" onclick="go(0)">📞 Call Zypp Hub Now</button>
+              <button class="p-btn p-btn-grey" onclick="go(0)">↩ Back to Home</button>
+            </div>
+          </div>
+
+          <!-- DISPUTE -->
+          <div class="scr" id="sdisp">
+            <div class="p-nav p-nav-red"><span class="p-back" onclick="go(8)" style="color:#fff;">←</span><span class="p-nav-title">⚠ Report Issue</span></div>
+            <div class="p-body">
+              <div style="font-size:11px;font-weight:700;color:#374151;margin-bottom:9px;">What's the problem?</div>
+              <div class="disp-opt" onclick="go(9)">❌ Repair not completed properly</div>
+              <div class="disp-opt" onclick="go(9)">💰 Charged more than estimated</div>
+              <div class="disp-opt" onclick="go(9)">🕐 Mechanic took too long</div>
+              <div class="disp-opt" onclick="go(9)">🔧 Issue came back after repair</div>
+              <div class="disp-opt" onclick="go(9)">📞 Need to contact Zypp Support</div>
+            </div>
+          </div>
+
+        </div><!-- /p-screen -->
+      </div><!-- /phone -->
+    </div><!-- /phone-col -->
+
+    <!-- DETAIL PANEL -->
+    <div class="detail-col" id="detail-col">
+      <div class="welcome-detail" id="welcome-panel">
+        <div class="welcome-logo">⚡</div>
+        <div class="welcome-title">Zypp RSA Dashboard</div>
+        <div class="welcome-sub">Select a case from the sidebar to view detailed information, or browse the overview below.</div>
+      </div>
+
+      <!-- Always-visible overview when no case selected -->
+      <div id="overview-panel">
+        <div class="det-header">
+          <div>
+            <div class="det-title">Operations Overview</div>
+            <div class="det-subtitle">Delhi NCR · RSA Network · Week of Dec 3, 2024</div>
+          </div>
+        </div>
+
+        <!-- KPI Row -->
+        <div class="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-icon">⚡</div>
+            <div class="kpi-value">6</div>
+            <div class="kpi-label">Total cases this week</div>
+            <div class="kpi-change up">↑ All resolved</div>
+          </div>
+          <div class="kpi-card amber">
+            <div class="kpi-icon">💰</div>
+            <div class="kpi-value">₹354</div>
+            <div class="kpi-label">Platform fees earned</div>
+            <div class="kpi-change up">↑ 6 × ₹59</div>
+          </div>
+          <div class="kpi-card blue">
+            <div class="kpi-icon">🔧</div>
+            <div class="kpi-value">11</div>
+            <div class="kpi-label">Active mechanics</div>
+            <div class="kpi-change up">↑ 100% available</div>
+          </div>
+          <div class="kpi-card purple">
+            <div class="kpi-icon">★</div>
+            <div class="kpi-value">5.0</div>
+            <div class="kpi-label">Average rating</div>
+            <div class="kpi-change up">↑ Perfect score</div>
+          </div>
+        </div>
+
+        <!-- Two columns -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+
+          <!-- Case distribution -->
+          <div class="det-card">
+            <div class="det-card-header">
+              <div class="det-card-title">Issues Breakdown</div>
+              <div class="det-card-action">Nov 25 – Dec 2</div>
+            </div>
+            <div class="chart-wrap" id="issue-chart"></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;" id="issue-legend"></div>
+          </div>
+
+          <!-- Payout summary -->
+          <div class="det-card">
+            <div class="det-card-header">
+              <div class="det-card-title">Mechanic Payouts</div>
+              <div class="det-card-action">This week</div>
+            </div>
+            <div class="pt-row" style="font-size:10px;color:var(--txt-muted);font-weight:700;padding-bottom:8px;">
+              <span>Mechanic</span><span>Cases</span><span>Payout</span>
+            </div>
+            <div class="pt-row"><span class="pt-name">OLIV Electric</span><span>1</span><span class="cg" style="font-weight:700;">₹59</span></div>
+            <div class="pt-row"><span class="pt-name">FixWheel</span><span>1</span><span class="cg" style="font-weight:700;">₹59</span></div>
+            <div class="pt-row"><span class="pt-name">THE RIDE ON BIKE</span><span>1</span><span class="cg" style="font-weight:700;">₹59</span></div>
+            <div class="pt-row"><span class="pt-name">Dubey Electric</span><span>1</span><span class="cg" style="font-weight:700;">₹59</span></div>
+            <div class="pt-row"><span class="pt-name">Okaya EV Club</span><span>1</span><span class="cg" style="font-weight:700;">₹59</span></div>
+            <div class="pt-row"><span class="pt-name">GLIDECHARGE HUB</span><span>1</span><span class="cg" style="font-weight:700;">₹59</span></div>
+            <div style="display:flex;justify-content:space-between;padding:10px 0 2px;font-size:12px;font-weight:800;color:var(--txt-primary);border-top:2px solid var(--border-mid);margin-top:4px;">
+              <span>Total Payout Due</span><span class="cg">₹354</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline of cases -->
+        <div class="det-card">
+          <div class="det-card-header">
+            <div class="det-card-title">Recent Case Timeline</div>
+            <div class="det-card-action" onclick="showTab('t-hist',null)">View all →</div>
+          </div>
+          <div>
+            <div class="tl-step">
+              <div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div>
+              <div class="tl-txt"><div class="tl-title">Suresh Yadav — Throttle Issue</div><div class="tl-sub">OLIV Electric · Sector 62, Noida</div><div class="tl-time">2 Dec · 14:22 · ₹59 collected</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div>
+              <div class="tl-txt"><div class="tl-title">Kavita Rawat — Disc Pad Change</div><div class="tl-sub">FixWheel · Sector 15, Gurgaon</div><div class="tl-time">1 Dec · 11:05 · ₹59 collected</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div>
+              <div class="tl-txt"><div class="tl-title">Prakash Nair — Indicator Fix</div><div class="tl-sub">THE RIDE ON BIKE · Rohini</div><div class="tl-time">30 Nov · 09:48 · ₹59 collected</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div>
+              <div class="tl-txt"><div class="tl-title">Anita Verma — Wiring Fix</div><div class="tl-sub">Dubey Electric · Dwarka</div><div class="tl-time">28 Nov · 16:33 · ₹59 collected</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div>
+              <div class="tl-txt"><div class="tl-title">Deepak Negi — Tyre Puncture</div><div class="tl-sub">Okaya EV Club · Sector 128</div><div class="tl-time">27 Nov · 13:15 · ₹59 collected</div></div>
+            </div>
+            <div class="tl-step">
+              <div class="tl-left"><div class="tl-dot td-done">✓</div></div>
+              <div class="tl-txt"><div class="tl-title">Ramesh Gupta — Loose Part</div><div class="tl-sub">GLIDECHARGE HUB · Greater Noida</div><div class="tl-time">25 Nov · 10:20 · ₹59 collected</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Case detail panel (shown when ticket clicked) -->
+      <div id="case-detail-panel" style="display:none;">
+        <div class="det-header">
+          <div>
+            <div class="det-title" id="cd-title">Case Detail</div>
+            <div class="det-subtitle" id="cd-sub">—</div>
+          </div>
+          <button class="btn btn-ghost" onclick="closeCase()" style="font-size:11px;">← Back to Overview</button>
+        </div>
+        <div class="info-grid" id="cd-info"></div>
+        <div class="det-card">
+          <div class="det-card-header">
+            <div class="det-card-title">Case Timeline</div>
+          </div>
+          <div id="cd-timeline"></div>
+        </div>
+        <div class="det-card">
+          <div class="det-card-header">
+            <div class="det-card-title">Financial Summary</div>
+          </div>
+          <div id="cd-fin"></div>
+        </div>
+        <div class="det-card">
+          <div class="det-card-header">
+            <div class="det-card-title">Actions</div>
+          </div>
+          <div class="act-row">
+            <button class="a-btn ag">✓ Mark Complete</button>
+            <button class="a-btn ab">📞 Call Rider</button>
+            <button class="a-btn ao">🔄 Reassign</button>
+            <button class="a-btn an">📋 Add Note</button>
+            <button class="a-btn ar">🚨 Escalate</button>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /detail-col -->
+  </div><!-- /main-body -->
+</div><!-- /main -->
+
+</div><!-- /app -->
+
+<!-- ═══════════════════════════ FEEDBACK MODAL ═══════════════════════════ -->
+<div class="fb-overlay" id="fb-overlay" style="display:none;">
+  <div class="fb-box">
+    <div class="fb-hdr">
+      <div class="fb-logo">⚡ Zypp</div>
+      <div class="fb-title">Rider Feedback Form</div>
+      <div class="fb-sub">Help us improve roadside assistance quality</div>
+      <button class="fb-close" onclick="closeFeedback()">×</button>
+    </div>
+    <div class="fb-body">
+      <div class="fb-field">
+        <div class="fb-label">Case / Ticket ID</div>
+        <div class="fb-hint">e.g. RSA-H001</div>
+        <input type="text" placeholder="Enter case ID..." />
+      </div>
+      <div class="fb-field">
+        <div class="fb-label">Rider Name</div>
+        <input type="text" placeholder="Full name" />
+      </div>
+      <div class="fb-field">
+        <div class="fb-label">Mechanic / Partner Name</div>
+        <select>
+          <option>— Select mechanic —</option>
+          <option>OLIV Electric</option>
+          <option>FixWheel</option>
+          <option>THE RIDE ON BIKE</option>
+          <option>Dubey Electric</option>
+          <option>Okaya EV Club</option>
+          <option>GLIDECHARGE HUB</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="fb-field">
+        <div class="fb-label">Overall Rating</div>
+        <div class="fb-hint">How was your RSA experience?</div>
+        <div class="fb-stars" id="fb-stars">
+          <button class="fb-star" onclick="fbRate(1)">★</button>
+          <button class="fb-star" onclick="fbRate(2)">★</button>
+          <button class="fb-star" onclick="fbRate(3)">★</button>
+          <button class="fb-star" onclick="fbRate(4)">★</button>
+          <button class="fb-star" onclick="fbRate(5)">★</button>
+        </div>
+      </div>
+      <div class="fb-field">
+        <div class="fb-label">Response Time</div>
+        <select>
+          <option>Under 10 minutes</option>
+          <option>10–20 minutes</option>
+          <option>20–30 minutes</option>
+          <option>Over 30 minutes</option>
+        </select>
+      </div>
+      <div class="fb-field">
+        <div class="fb-label">Repair Quality</div>
+        <select>
+          <option>Excellent — fixed properly</option>
+          <option>Good — minor issues</option>
+          <option>Okay — needed follow-up</option>
+          <option>Poor — not resolved</option>
+        </select>
+      </div>
+      <div class="fb-field">
+        <div class="fb-label">Comments</div>
+        <textarea placeholder="Any additional feedback about your experience..."></textarea>
+      </div>
+      <button class="fb-submit" onclick="submitFeedback()">Submit Feedback</button>
+      <div class="fb-ok" id="fb-ok">
+        <div class="fb-ok-icon">🎉</div>
+        <div class="fb-ok-title">Thank you for your feedback!</div>
+        <div class="fb-ok-sub">Your response helps us improve RSA quality across Delhi NCR.</div>
+      </div>
+      <div class="fb-note">Your feedback is reviewed by the Zypp RSA team and helps improve mechanic ratings and partner payouts.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ CASE POPUP ═══════════════════════════ -->
+<div class="popup-overlay" id="popup-overlay" style="display:none;">
+  <div class="popup-box">
+    <div class="popup-hdr">
+      <div>
+        <div class="popup-hdr-id" id="popup-id">—</div>
+        <div class="popup-hdr-rider" id="popup-rider">—</div>
+      </div>
+      <button class="popup-close" onclick="closePopup()">×</button>
+    </div>
+    <div class="popup-body">
+      <div class="popup-timing" id="popup-timing"></div>
+      <div class="popup-section">Issue Description</div>
+      <div class="popup-desc" id="popup-desc">—</div>
+      <div class="popup-section">Financials</div>
+      <div id="popup-fin"></div>
+      <div class="popup-section">Rider Review</div>
+      <div class="popup-stars" id="popup-stars">★★★★★</div>
+      <div class="popup-review" id="popup-review">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════
+const MECHS = [
+  { name:'The Bike World Doorstep',  area:'Lajpat Nagar', dist:'0.6 km', phone:'98XXXXXX01', tags:['Puncture','Brakes','EV'], status:'on' },
+  { name:'THE RIDE ON BIKE',         area:'Rohini Sec 15', dist:'1.2 km', phone:'98XXXXXX02', tags:['Indicator','Electrical'], status:'on' },
+  { name:'Dubey Electric Two Wheeler',area:'Dwarka Sec 6', dist:'1.5 km', phone:'98XXXXXX03', tags:['Wiring','EV Specialist'], status:'on' },
+  { name:'OLIV Electric',            area:'Sector 62 Noida',dist:'1.9 km', phone:'98XXXXXX04', tags:['Throttle','Battery'], status:'on' },
+  { name:'Satyam Electric Scooty',   area:'Janakpuri',    dist:'2.1 km', phone:'98XXXXXX05', tags:['Scooty','Light EV'], status:'on' },
+  { name:'Friends Auto Sales EV',    area:'Karol Bagh',   dist:'2.4 km', phone:'98XXXXXX06', tags:['All types'], status:'on' },
+  { name:'Okaya EV Club',            area:'Sec 128 Noida',dist:'2.8 km', phone:'98XXXXXX07', tags:['Tyre','Battery'], status:'on' },
+  { name:'GLIDECHARGE HUB',          area:'Greater Noida', dist:'3.1 km', phone:'98XXXXXX08', tags:['Charging','Parts'], status:'on' },
+  { name:'FixWheel',                 area:'Sector 15 Gurgaon',dist:'3.3 km',phone:'98XXXXXX09',tags:['Brakes','Disc Pad'],status:'on'},
+  { name:'Bike Garage In',           area:'Vasant Kunj',  dist:'3.6 km', phone:'98XXXXXX10', tags:['General','Brakes'], status:'on' },
+  { name:'Revolve EV Store',         area:'Noida Ext.',   dist:'4.1 km', phone:'98XXXXXX11', tags:['EV Parts','Charging'], status:'on' },
+];
+
+const CASES = {
+  H001:{ id:'#RSA-H001', rider:'Suresh Yadav', vehicle:'ZP-DL-5891', phone:'98XXXXXX21', issue:'Throttle Issue', mechanic:'OLIV Electric', area:'Sector 62, Noida', date:'2 Dec 2024', duration:'38 min', fee:'₹59', labour:'₹120', total:'₹179', status:'Done', stars:5, review:'Very quick response, mechanic was professional and explained everything.' },
+  H002:{ id:'#RSA-H002', rider:'Kavita Rawat', vehicle:'ZP-DL-7723', phone:'98XXXXXX22', issue:'Disc Pad Change', mechanic:'FixWheel', area:'Sector 15, Gurgaon', date:'1 Dec 2024', duration:'52 min', fee:'₹59', labour:'₹200', total:'₹259', status:'Done', stars:5, review:'Fixed disc pads in one visit, no issues since. Highly recommend.' },
+  H003:{ id:'#RSA-H003', rider:'Prakash Nair', vehicle:'ZP-DL-3345', phone:'98XXXXXX23', issue:'Indicator / Light', mechanic:'THE RIDE ON BIKE', area:'Rohini', date:'30 Nov 2024', duration:'25 min', fee:'₹59', labour:'₹80', total:'₹139', status:'Done', stars:5, review:'Fast. Mechanic arrived within 15 mins. Great service.' },
+  H004:{ id:'#RSA-H004', rider:'Anita Verma', vehicle:'ZP-DL-9012', phone:'98XXXXXX24', issue:'Wiring Fix', mechanic:'Dubey Electric', area:'Dwarka', date:'28 Nov 2024', duration:'44 min', fee:'₹59', labour:'₹150', total:'₹209', status:'Done', stars:5, review:'Electrical issue fully resolved. Mechanic was very knowledgeable.' },
+  H005:{ id:'#RSA-H005', rider:'Deepak Negi', vehicle:'ZP-DL-6678', phone:'98XXXXXX25', issue:'Tyre Puncture', mechanic:'Okaya EV Club', area:'Sector 128, Noida', date:'27 Nov 2024', duration:'32 min', fee:'₹59', labour:'₹90', total:'₹149', status:'Done', stars:5, review:'Quick puncture repair. Reasonably priced. Good job.' },
+  H006:{ id:'#RSA-H006', rider:'Ramesh Gupta', vehicle:'ZP-DL-2234', phone:'98XXXXXX26', issue:'Loose Part / Body', mechanic:'GLIDECHARGE HUB', area:'Greater Noida', date:'25 Nov 2024', duration:'28 min', fee:'₹59', labour:'₹60', total:'₹119', status:'Done', stars:5, review:'Simple fix done quickly and cheaply. 5 stars.' },
+};
+
+const HISTORY = Object.values(CASES);
+const REVIEWS = Object.values(CASES);
+
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+let currentScreen = 0;
+let selectedIssue = '';
+let selectedMech = null;
+let newCaseCount = 0;
+
+const totalScreens = 10;
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function init() {
+  renderMechMini();
+  renderMechPhone();
+  renderHistory();
+  renderReviews();
+  renderIssueChart();
+  updateDots();
+}
+
+// ═══════════════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════════════
+function showTab(id, el) {
+  document.querySelectorAll('.op-panel').forEach(p => p.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  if (el) {
+    document.querySelectorAll('.s-nav-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+  }
+  document.getElementById('top-title').textContent =
+    id === 't-live'  ? 'RSA Operations Dashboard' :
+    id === 't-mechs' ? 'Mechanic Network' :
+    id === 't-add'   ? 'Create New Case' :
+    id === 't-hist'  ? 'Case History' :
+    id === 't-rev'   ? 'Rider Reviews' : 'Dashboard';
+}
+
+// ═══════════════════════════════════════════════
+// PHONE SCREENS
+// ═══════════════════════════════════════════════
+function go(n) {
+  if (n === 'esc') { showScreen('esc'); currentScreen = -1; updateDots(); return; }
+  if (n === 'disp') { showScreen('disp'); currentScreen = -2; updateDots(); return; }
+  currentScreen = n;
+  showScreen(n);
+  updateDots();
+  if (n === 5 && selectedMech !== null) {
+    const m = MECHS[selectedMech];
+    document.getElementById('s5-mech').textContent = m.name;
+    document.getElementById('s5-case').innerHTML = `Issue: <b>${selectedIssue}</b><br>Mechanic: <b>${m.name}</b><br>Location: <b>${m.area}</b>`;
+  }
+  if (n === 6) {
+    const m = MECHS[selectedMech||0];
+    document.getElementById('s6-issue').textContent = selectedIssue;
+    document.getElementById('s6-mech').textContent = m ? m.name : '—';
+  }
+  if (n === 9) {
+    document.getElementById('s9-sub').textContent = `${selectedIssue} · ${selectedMech !== null ? MECHS[selectedMech].name : '—'} · Case closed`;
+  }
+}
+
+function showScreen(n) {
+  document.querySelectorAll('.scr').forEach(s => s.classList.remove('show'));
+  const id = n === 'esc' ? 'sesc' : n === 'disp' ? 'sdisp' : 's' + n;
+  const el = document.getElementById(id);
+  if (el) el.classList.add('show');
+}
+
+function updateDots() {
+  const steps = currentScreen >= 0 ? currentScreen : 0;
+  const wrap = document.getElementById('step-dots');
+  if (!wrap) return;
+  wrap.innerHTML = Array.from({length: totalScreens}, (_,i) =>
+    `<div class="psdot${i === steps ? ' active' : ''}"></div>`
+  ).join('');
+}
+
+function pickIssue(el, issue) {
+  document.querySelectorAll('.issue-btn').forEach(b => b.classList.remove('picked'));
+  el.classList.add('picked');
+  selectedIssue = issue;
+  setTimeout(() => go(2), 350);
+}
+
+function rateStar(n) {
+  const stars = document.querySelectorAll('#s9-stars .star-s');
+  stars.forEach((s, i) => { s.style.opacity = i < n ? '1' : '0.25'; });
+}
+
+// ═══════════════════════════════════════════════
+// MECHANIC RENDERS
+// ═══════════════════════════════════════════════
+function renderMechMini() {
+  document.getElementById('all-mech-mini').innerHTML = MECHS.map(m => `
+    <div class="mech-mini">
+      <div class="mm-name">${m.name}</div>
+      <div class="mm-loc">📍 ${m.area} · ${m.dist}</div>
+      <div class="mm-row">
+        <span style="font-size:10px;color:var(--txt-muted);">${m.tags.join(' · ')}</span>
+        <span class="mstatus ms-on">Available</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderMechPhone() {
+  document.getElementById('phone-mech-list').innerHTML = MECHS.map((m, i) => `
+    <div class="mcard${i===0?' best':''}" onclick="selectMech(${i})">
+      ${i===0?'<div class="best-tag">Nearest</div>':''}
+      <div class="mc-name">${m.name}</div>
+      <div class="mc-loc">📍 ${m.area}</div>
+      <div class="mc-row">
+        <span class="mc-dist">${m.dist}</span>
+        <span class="mc-avail av-on">Available</span>
+      </div>
+      <div class="mc-tags">${m.tags.map(t=>`<span class="mc-tag">${t}</span>`).join('')}</div>
+      <div class="mc-phone">📞 ${m.phone}</div>
+    </div>
+  `).join('');
+}
+
+function selectMech(i) {
+  selectedMech = i;
+  const m = MECHS[i];
+  document.getElementById('s4-title').textContent = m.name;
+  document.getElementById('s4-content').innerHTML = `
+    <div class="md-name">${m.name}</div>
+    <div class="md-row">📍 ${m.area} · ${m.dist} away</div>
+    <div class="md-row" style="margin-top:4px;">📞 ${m.phone}</div>
+    <div class="md-row" style="margin-top:4px;">🔧 ${m.tags.join(' · ')}</div>
+    <div class="md-row" style="margin-top:4px;color:var(--z-green-600);font-weight:700;">⭐ 4.8 · 120+ jobs done</div>
+  `;
+  document.getElementById('s4-call-btn').onclick = () => {};
+  go(4);
+}
+
+// ═══════════════════════════════════════════════
+// HISTORY & REVIEWS
+// ═══════════════════════════════════════════════
+function renderHistory() {
+  document.getElementById('history-list').innerHTML = HISTORY.map(c => `
+    <div class="hcard">
+      <div class="hcard-top">
+        <div><div class="hcard-id">${c.id}</div><div class="hcard-rider">${c.rider}</div></div>
+        <span class="badge b-done">✓ Done</span>
+      </div>
+      <div class="hcard-meta">${c.issue} · ${c.mechanic} · ${c.date}</div>
+      <div class="hcard-grid">
+        <div class="hcell"><div class="hcell-l">Duration</div><div class="hcell-v">${c.duration}</div></div>
+        <div class="hcell"><div class="hcell-l">Platform Fee</div><div class="hcell-v cg">${c.fee}</div></div>
+        <div class="hcell"><div class="hcell-l">Total</div><div class="hcell-v">${c.total}</div></div>
+      </div>
+      <div class="hcard-fin">📍 ${c.area} · 🚗 ${c.vehicle}</div>
+      <div class="hcard-review">${'★'.repeat(c.stars)} "${c.review}"</div>
+    </div>
+  `).join('');
+}
+
+function renderReviews() {
+  document.getElementById('reviews-list').innerHTML = REVIEWS.map(c => `
+    <div class="rcard">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px;">
+        <div><div style="font-size:12px;font-weight:700;color:var(--txt-primary);">${c.rider}</div><div style="font-size:10px;color:var(--txt-muted);">${c.issue} · ${c.date}</div></div>
+        <span class="stars-sm">${'★'.repeat(c.stars)}</span>
+      </div>
+      <div style="font-size:11px;color:var(--txt-secondary);font-style:italic;line-height:1.5;">"${c.review}"</div>
+      <div style="font-size:10px;color:var(--txt-muted);margin-top:5px;">via ${c.mechanic}</div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// ISSUE CHART
+// ═══════════════════════════════════════════════
+function renderIssueChart() {
+  const data = [
+    { label:'Throttle', val:1, pct:17 },
+    { label:'Disc Pad', val:1, pct:17 },
+    { label:'Indicator', val:1, pct:17 },
+    { label:'Wiring', val:1, pct:17 },
+    { label:'Tyre', val:1, pct:17 },
+    { label:'Loose Pt', val:1, pct:17 },
+  ];
+  const colors = ['#22a655','#34d369','#6ee7a0','#86efac','#bbf7d1','#16803c'];
+  const maxH = 70;
+
+  document.getElementById('issue-chart').innerHTML = data.map((d,i) => `
+    <div class="bar-grp">
+      <div class="bar-val">${d.val}</div>
+      <div class="bar" style="height:${maxH * (d.pct/100)}px;background:${colors[i]};cursor:pointer;" title="${d.label}: ${d.val} case"></div>
+      <div class="bar-lbl">${d.label.substring(0,5)}</div>
+    </div>
+  `).join('');
+
+  document.getElementById('issue-legend').innerHTML = data.map((d,i) => `
+    <div style="display:flex;align-items:center;gap:5px;font-size:10px;color:var(--txt-secondary);">
+      <div style="width:8px;height:8px;border-radius:2px;background:${colors[i]};flex-shrink:0;"></div>
+      ${d.label}
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// CASE POPUP
+// ═══════════════════════════════════════════════
+function showCasePopup(id) {
+  const c = CASES[id];
+  if (!c) return;
+  document.getElementById('popup-id').textContent = c.id;
+  document.getElementById('popup-rider').textContent = c.rider;
+  document.getElementById('popup-timing').innerHTML = `
+    <div class="pt-cell"><div class="pt-cell-l">Date</div><div class="pt-cell-v">${c.date}</div></div>
+    <div class="pt-cell"><div class="pt-cell-l">Duration</div><div class="pt-cell-v">${c.duration}</div></div>
+    <div class="pt-cell"><div class="pt-cell-l">Status</div><div class="pt-cell-v" style="color:var(--z-green-600);">${c.status}</div></div>
+  `;
+  document.getElementById('popup-desc').textContent = `${c.issue} reported at ${c.area}. Assigned to ${c.mechanic}. Vehicle: ${c.vehicle}.`;
+  document.getElementById('popup-fin').innerHTML = `
+    <div class="popup-fin-row"><span style="color:var(--txt-secondary);">Labour / Parts</span><span style="font-weight:700;">${c.labour}</span></div>
+    <div class="popup-fin-row"><span style="color:var(--txt-secondary);">Platform Fee (Zypp)</span><span style="font-weight:700;color:var(--z-green-600);">${c.fee}</span></div>
+    <div class="popup-fin-row" style="font-weight:800;"><span>Total Paid by Rider</span><span>${c.total}</span></div>
+  `;
+  document.getElementById('popup-stars').textContent = '★'.repeat(c.stars) + '☆'.repeat(5-c.stars);
+  document.getElementById('popup-review').textContent = `"${c.review}"`;
+  document.getElementById('popup-overlay').style.display = 'flex';
+}
+
+function closePopup() {
+  document.getElementById('popup-overlay').style.display = 'none';
+}
+
+// Case detail in main panel
+function showCaseDetail(id) {
+  const c = CASES[id];
+  if (!c) return;
+  document.getElementById('overview-panel').style.display = 'none';
+  document.getElementById('case-detail-panel').style.display = 'block';
+  document.getElementById('welcome-panel').style.display = 'none';
+  document.getElementById('cd-title').textContent = `${c.id} — ${c.rider}`;
+  document.getElementById('cd-sub').textContent = `${c.issue} · ${c.mechanic} · ${c.date}`;
+  document.getElementById('cd-info').innerHTML = `
+    <div class="info-cell"><div class="ic-label">Vehicle</div><div class="ic-value">${c.vehicle}</div></div>
+    <div class="info-cell"><div class="ic-label">Area</div><div class="ic-value">${c.area}</div></div>
+    <div class="info-cell"><div class="ic-label">Mechanic</div><div class="ic-value">${c.mechanic}</div></div>
+    <div class="info-cell"><div class="ic-label">Duration</div><div class="ic-value">${c.duration}</div><div class="ic-sub">${c.date}</div></div>
+  `;
+  document.getElementById('cd-timeline').innerHTML = `
+    <div class="tl-step"><div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div><div class="tl-txt"><div class="tl-title">Issue Reported</div><div class="tl-sub">${c.issue} · ${c.area}</div><div class="tl-time">9:00 AM</div></div></div>
+    <div class="tl-step"><div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div><div class="tl-txt"><div class="tl-title">Mechanic Assigned</div><div class="tl-sub">${c.mechanic}</div><div class="tl-time">9:08 AM</div></div></div>
+    <div class="tl-step"><div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div><div class="tl-txt"><div class="tl-title">Mechanic Reached</div><div class="tl-sub">On-site inspection started</div><div class="tl-time">9:22 AM</div></div></div>
+    <div class="tl-step"><div class="tl-left"><div class="tl-dot td-done">✓</div><div class="tl-line"></div></div><div class="tl-txt"><div class="tl-title">Repair Completed</div><div class="tl-sub">Rider confirmed vehicle fixed</div><div class="tl-time">9:38 AM</div></div></div>
+    <div class="tl-step"><div class="tl-left"><div class="tl-dot td-done">✓</div></div><div class="tl-txt"><div class="tl-title">Case Closed</div><div class="tl-sub">${'★'.repeat(c.stars)} — "${c.review.substring(0,40)}..."</div><div class="tl-time">9:42 AM</div></div></div>
+  `;
+  document.getElementById('cd-fin').innerHTML = `
+    <div class="pt-row"><span class="pt-name">Labour / Parts (Rider → Mechanic)</span><span>${c.labour}</span><span style="color:var(--txt-muted);font-size:10px;">Direct</span></div>
+    <div class="pt-row"><span class="pt-name">Platform Fee (Zypp ← Mechanic)</span><span style="color:var(--z-green-600);font-weight:700;">${c.fee}</span><span style="color:var(--txt-muted);font-size:10px;">Weekly payout</span></div>
+    <div class="pt-row" style="font-weight:800;"><span class="pt-name">Total Paid by Rider</span><span>${c.total}</span><span></span></div>
+  `;
+}
+
+function closeCase() {
+  document.getElementById('overview-panel').style.display = 'block';
+  document.getElementById('case-detail-panel').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════════
+// FEEDBACK
+// ═══════════════════════════════════════════════
+function openFeedback() { document.getElementById('fb-overlay').style.display = 'flex'; }
+function closeFeedback() {
+  document.getElementById('fb-overlay').style.display = 'none';
+  document.getElementById('fb-ok').style.display = 'none';
+}
+function fbRate(n) {
+  document.querySelectorAll('.fb-star').forEach((s,i) => { s.style.opacity = i < n ? '1' : '0.2'; });
+}
+function submitFeedback() {
+  document.getElementById('fb-ok').style.display = 'block';
+  setTimeout(closeFeedback, 2500);
+}
+
+// ═══════════════════════════════════════════════
+// ADD CASE
+// ═══════════════════════════════════════════════
+function addCase() {
+  const rider = document.getElementById('ac-rider').value.trim();
+  const vehicle = document.getElementById('ac-vehicle').value.trim();
+  const loc = document.getElementById('ac-loc').value.trim();
+  if (!rider || !vehicle || !loc) {
+    alert('Please fill in Rider Name, Vehicle ID, and Location.');
+    return;
+  }
+  newCaseCount++;
+  const id = `RSA-N${String(newCaseCount).padStart(3,'0')}`;
+  const success = document.getElementById('ac-success');
+  success.innerHTML = `✓ Case <strong>${id}</strong> created for <strong>${rider}</strong>`;
+  success.style.display = 'block';
+  document.getElementById('ac-rider').value = '';
+  document.getElementById('ac-vehicle').value = '';
+  document.getElementById('ac-phone').value = '';
+  document.getElementById('ac-loc').value = '';
+  document.getElementById('ac-notes').value = '';
+  setTimeout(() => { success.style.display = 'none'; }, 4000);
+}
+
+// ═══════════════════════════════════════════════
+// CLOSE ON BACKDROP
+// ═══════════════════════════════════════════════
+document.getElementById('popup-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closePopup(); });
+document.getElementById('fb-overlay').addEventListener('click', e => { if (e.target === e.currentTarget) closeFeedback(); });
+
+// ═══════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
+
+</body></html>
